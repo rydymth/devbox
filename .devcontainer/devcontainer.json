@@ -1,0 +1,14 @@
+// A codespace for working on the devbox itself (mostly the Emacs config), using the
+// published image. install.sh links Emacs to this checkout's emacs/, so SPC f c edits the
+// file you commit. Changes to the Containerfile are tested by pushing: the image workflow builds it.
+{
+  "name": "devbox (editing the devbox)",
+  "image": "ghcr.io/rydymth/devbox:latest",
+  "remoteUser": "root",
+  "containerUser": "root",
+  "init": true,
+  "features": {
+    "ghcr.io/devcontainers/features/sshd:1": {}
+  },
+  "postCreateCommand": "bash /opt/devbox/post-create.sh && bash install.sh"
+}

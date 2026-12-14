@@ -1,0 +1,19 @@
+// devbox for a Swift or Go project in GitHub Codespaces.
+// Copy this file to <your repo>/.devcontainer/devcontainer.json, commit, push, and create a
+// codespace from the repo. Connect from Windows Terminal: gh codespace ssh
+// (then `e .` opens Emacs at the project).
+{
+  "name": "devbox (Swift + Go, terminal Emacs)",
+  "image": "ghcr.io/rydymth/devbox:latest",
+  "remoteUser": "root",
+  "containerUser": "root",
+  // A real PID 1, to reap the Emacs server's finished child processes.
+  "init": true,
+  "features": {
+    // An SSH server, so `gh codespace ssh` works (a real terminal: every Emacs key, true colour).
+    "ghcr.io/devcontainers/features/sshd:1": {}
+  },
+  "postCreateCommand": "bash /opt/devbox/post-create.sh",
+  // Swift builds are much faster on 4 cores. For a Go project, 2 is plenty: delete this.
+  "hostRequirements": { "cpus": 4 }
+}

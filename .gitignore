@@ -1,0 +1,6 @@
+# Emacs leftovers if the config folder is ever used as a user-emacs-directory
+*.elc
+*~
+\#*\#
+.#*
+emacs/custom.el
