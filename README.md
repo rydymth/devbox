@@ -37,48 +37,79 @@ LSP, debugging and GitHub Copilot, for Swift and Go projects. Run it two ways:
 
 ## First-time setup (once)
 
-1. **Push this repo to GitHub as `devbox`.** The workflow starts and publishes the image (Actions tab; ~20 min the first time, faster later from the cache).
-2. **Package visibility.** On GitHub: your profile → Packages → `devbox` → Package settings.
+1. **Push this repo to GitHub as `devbox`.** The workflow starts and publishes the image (Actions tab; ~20 min the first time, faster later from the cache). A codespace can't start until it's finished (green).
+2. **Package visibility.** On GitHub: your profile → Packages → `devbox` → Package settings → Change visibility.
    - **Public** is simplest: nothing in the image is secret, and every codespace can pull it.
    - If you keep it **private**, add each repo that uses it under **Manage Codespaces access**.
 3. **Dotfiles (recommended).** github.com/settings/codespaces → **Dotfiles** → tick *Automatically install dotfiles* → choose the `devbox` repo.
    - Every new codespace then runs `install.sh`, which points Emacs at the latest `emacs/` from this repo.
    - Without it, codespaces use the config baked into the image, which is only as new as the last image build.
    - In codespaces that don't use this image, `install.sh` does nothing.
-4. **GitHub CLI on Windows:** `winget install GitHub.cli`, then `gh auth login`, then `gh auth refresh -h github.com -s codespace`.
+4. **Idle timeout:** on the same settings page, set it to 30 minutes, so a forgotten codespace stops by itself.
 
 ## Using it in Codespaces
 
 **Add it to a project, once per repo:** copy `template/devcontainer.json` to `<repo>/.devcontainer/devcontainer.json`, then commit and push.
 - For a Go project, delete the `hostRequirements` line; 2 cores are plenty.
 
-**Every day, from Windows Terminal:**
+### From a browser (Windows)
 
-```powershell
-gh codespace create -R rydymth/<repo>   # once per piece of work (picks the 4-core machine for Swift)
-gh codespace ssh                        # pick the codespace; you land in a shell in it
+1. **Create a codespace:** on the repo's page, **Code → Codespaces → +**.
+   - It picks the 4-core machine for Swift, from `hostRequirements`.
+   - The first start pulls the image, which takes a few minutes. Later starts are quick.
+2. **Install it as an app:** in Edge or Chrome, use the ⋯ menu → *Apps* → *Install*, or the install icon in the address bar.
+   - In a normal browser tab, the browser keeps `Ctrl+W`, `Ctrl+N` and `Ctrl+T` for itself, so Emacs never sees them. In the app window, they reach Emacs.
+3. **Open the terminal:** ``Ctrl+` ``. Maximise it: right-click the panel title → *Maximize Panel Size*.
+4. Run `e .`. You start in `/workspaces/<repo>`.
+
+The `devcontainer.json` already tells the terminal to pass every key to Emacs (`sendKeybindingsToShell`) and to keep Emacs' colours as they are.
+
+**Coming back:** github.com/codespaces lists your codespaces. Open the one you were using (it starts again if it was stopped), then the terminal, then `e`. The Emacs server and your buffers are still there if the codespace didn't stop.
+
+### From a terminal: `gh` (e.g. Termux on Android)
+
+`gh codespace ssh` gives you a plain SSH terminal: every key reaches Emacs, and nothing of VS Code is in the way.
+
+**It needs an SSH server inside the codespace.** The project's `devcontainer.json` must have this block (add it after `"init": true,`), and the codespace must be created after it was added:
+
+```jsonc
+  "features": { "ghcr.io/devcontainers/features/sshd:1": {} },
 ```
 
-Then `cd /workspaces/<repo>` and run `e .`.
+**Setup, once, in Termux:**
 
-**Why `gh codespace ssh` and not the browser:**
-- In the browser, the page takes keys Emacs needs: `C-w`, `C-n`, `C-t`, `C-p`.
-- Over SSH you get a real terminal: every key, true colour, and yanks reaching your Windows clipboard.
-- Long sessions: run `tmux` first, then `e .` inside it. A dropped connection then loses nothing; `gh codespace ssh` again and `tmux attach`.
+```sh
+pkg install gh openssh
+gh auth login
+gh auth refresh -h github.com -s codespace
+```
 
-**Good to know:**
+**Every day:**
+
+```sh
+gh codespace ssh          # pick the codespace; it starts it if it's stopped
+tmux new -A -s main       # a dropped connection then loses nothing: run this again to come back
+e .
+```
+
+- Create codespaces from here too, with `gh codespace create -R rydymth/<repo>`, or in the browser.
+- **Termux keys:** `Esc`, `Ctrl` and `Alt` are on Termux's extra-keys row above the keyboard. Emacs' `M-` keys are `Alt`, or `Esc` and then the key.
+
+### Good to know
+
 - **Copilot:** sign in once per codespace with `SPC a l`, and `/login` in the CLI (`SPC a c`).
   - The sign-in survives stopping and starting the codespace.
   - It doesn't survive a codespace rebuild or a new codespace.
 - **Git** works out of the box: Codespaces sets your identity and GitHub access.
-- **Ports:** a server you start in the codespace is reachable through `gh codespace ports forward <remote>:<local>`.
+- **Ports:** a server you start in the codespace shows up in VS Code's *Ports* tab, and can be opened from there. From a terminal: `gh codespace ports forward <remote>:<local>`.
 - **Costs:** Codespaces bills by core-hour. A personal account includes 120 core-hours a month: 30 hours on 4 cores.
-  - Stop codespaces you aren't using: `gh codespace stop`.
-  - Set the idle timeout to 30 minutes (github.com/settings/codespaces).
-  - Delete old codespaces: `gh codespace delete`.
+  - Stop codespaces you aren't using: github.com/codespaces → ⋯ → *Stop codespace*, or `gh codespace stop`.
+  - Delete finished ones the same way (*Delete*, or `gh codespace delete`). Pushed work is safe; anything uncommitted is lost.
 - **Changing the config:** edit `emacs/init.el` in a codespace of this repo (it links Emacs to that checkout) or locally. Push it. New codespaces pick it up through dotfiles.
   - In an existing codespace: `cd /workspaces/.codespaces/.persistedshare/dotfiles && git pull`, then `ekill`.
-- **Changing the image** (`Containerfile`): push; the workflow publishes a new `latest`. Existing codespaces keep the image they started with. Rebuild one with `gh codespace rebuild`, or create a new one.
+- **Changing the image** (`Containerfile`): push, and the workflow publishes a new `latest`.
+  - Existing codespaces keep the image they started with.
+  - To move one to the new image, rebuild it: in VS Code, open the command palette (`Ctrl+Shift+P`) and run *Codespaces: Rebuild Container*, or use `gh codespace rebuild`. Or create a new codespace.
 
 ## Using it locally (podman on Windows)
 

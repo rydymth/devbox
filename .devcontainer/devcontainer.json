@@ -7,8 +7,20 @@
   "remoteUser": "root",
   "containerUser": "root",
   "init": true,
-  "features": {
-    "ghcr.io/devcontainers/features/sshd:1": {}
+  // An SSH server, so `gh codespace ssh` works (e.g. from Termux).
+  "features": { "ghcr.io/devcontainers/features/sshd:1": {} },
+  // You work in the codespace's terminal (browser or VS Code), running Emacs. These settings
+  // hand the terminal every key Emacs needs instead of letting the editor around it take them.
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "terminal.integrated.sendKeybindingsToShell": true,
+        "terminal.integrated.allowChords": false,
+        "terminal.integrated.minimumContrastRatio": 1,
+        "terminal.integrated.scrollback": 10000,
+        "workbench.startupEditor": "none"
+      }
+    }
   },
   "postCreateCommand": "bash /opt/devbox/post-create.sh && bash install.sh"
 }
